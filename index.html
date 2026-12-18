@@ -192,6 +192,41 @@ body{background:radial-gradient(70% 45% at 0% 0%,rgba(91,61,245,.30),transparent
 .todo{margin-top:6px;padding:2px 14px;border-radius:18px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--glow)}
 .todo .row{cursor:pointer;align-items:center}
 body.pastmode #glance{display:none}
+/* first screen: money you have, still to pay, pay cycle (18 Dec 2026) */
+.hero-grid{grid-template-columns:1fr 1fr}
+@media(max-width:380px){.hero-stat:last-child{grid-column:auto}}
+.lead{padding:14px;border-radius:20px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--glow);margin-top:10px}
+.lead:first-child{margin-top:0}
+.lead h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700;line-height:1.3;color:var(--ink)}
+.lead h2 small{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.lead .accts{grid-template-columns:1fr;gap:7px;margin-top:0}
+.lead .acct{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 10px;padding:9px 12px;background:var(--glass-in);box-shadow:none}
+.lead .acct b{margin:0;font-size:22px;line-height:1.25;white-space:nowrap;margin-left:auto}
+.lead .acct .meta{margin:0}
+.lead .todo{margin:0;padding:0;background:none;border:0;box-shadow:none}
+.lead .todo .row{padding:7px 2px}
+.lead .todo .row:first-child{padding-top:2px}
+.lead .todo .meta{margin-top:0}
+.lead .more-btn{width:100%;margin-top:4px;font-size:13px;min-height:36px;padding:7px 13px}
+.lead .glance-ring{padding:12px 0 0;margin-top:12px;background:none;border:0;border-top:1px solid var(--grid);border-radius:0;box-shadow:none}
+.daycount{font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.ring{overflow:visible}
+.ring-fg.over{stroke:var(--red);filter:none}
+.ring-txt .meta.bad{color:var(--red);font-weight:700}
+.paycount{margin-top:12px;padding-top:11px;border-top:1px solid var(--grid);font-weight:700;color:var(--ink)}
+
+/* Wallet engraving is decorative. Currency and source remain text. */
+#leadMoney{background:linear-gradient(135deg,#222953,#121833 78%);border-color:#858dff48}
+#leadMoney .acct{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;padding:11px 13px;border:1px solid #ffffff18;background:linear-gradient(110deg,#10383f,#111932 85%)}
+#leadMoney .acct+.acct{background:linear-gradient(110deg,#4a3035,#151930 85%)}
+#leadMoney .acct:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 68px 100px at 39% 150%,transparent 0 5px,var(--tint) 6px,transparent 7px);opacity:.18;mask-image:linear-gradient(100deg,transparent 10%,black 39%,transparent 67%)}
+#leadMoney .acct small{font-weight:700;letter-spacing:.05em;color:#fff}
+#leadMoney .meta,#leadMoney .acct-note{color:#ced5ed}
+#leadMoney .acct b,.lead .money,.lead .daycount{font-variant-numeric:tabular-nums}
+#leadMoney .acct b{white-space:normal;overflow-wrap:anywhere;letter-spacing:-.035em;text-align:right}
+#leadBills h2 small{border-radius:20px;background:#9180ff24;color:#d9d5ff;padding:3px 10px}
+#leadBills .more-btn{background:#9180ff18;border-color:#998bff55}
+#leadCycle .daycount{letter-spacing:-.035em}
 </style>
 </head>
 <body>
@@ -207,17 +242,16 @@ body.pastmode #glance{display:none}
 <!-- HOME -->
 <div class="tab-panel on" id="tab-home">
  <div class="pastwrap" id="pastwrap"></div>
+ <div class="glance" id="glance"></div>
  <div class="alerts" id="homeAlerts"></div>
+ <div class="notice" id="notice"></div>
  <div class="hero">
   <div class="eyebrow">Money received this salary cycle</div><div class="hero-number" id="salary">$0</div>
   <div class="hero-grid">
    <div class="hero-stat"><small>Household used</small><b id="heroUsed">RWF 0</b></div>
-   <div class="hero-stat"><small>In M-Money now</small><b id="heroAvailable">RWF 0</b></div>
    <div class="hero-stat"><small>Hybrid charge fund</small><b id="heroEv">RWF 0</b></div>
   </div>
  </div>
- <div class="glance" id="glance"></div>
- <div class="notice" id="notice"></div>
  <div class="section home-list"><div class="body" style="padding-top:4px">
   <div class="row"><div><b>Home and family plan</b><div class="meta" id="sumPlan">Tick payments and enter totals used</div></div><button class="go" onclick="setTab('plan')">Open</button></div>
   <div class="row"><div><b>Collo pocket money</b><div class="meta" id="sumPocket">Every charge and what is left</div></div><button class="go" onclick="setTab('pocket')">Open</button></div>
@@ -422,7 +456,7 @@ function renderBudget(){
  const evBalance=Math.max(0,n.sweep-evUsed),charges=Math.floor(evBalance/7500),after=evBalance-charges*7500;
  q("evFund").innerHTML=`<div class="sweep-head"><div><div class="eyebrow">Plug-in hybrid charging fund</div><div class="meta">${sources.length?H(sources.join(" · ")):"No small balances moved yet"}${evUsed?` · RWF ${F(evUsed)} used for charging`:""}</div></div><div class="money good">RWF ${F(evBalance)}</div></div>
   <div class="charge-dots">${[0,1,2,3].map(i=>`<i class="${i<charges?"on":""}"></i>`).join("")}</div><div class="meta">${charges} full charge${charges===1?"":"s"} at about RWF 7,500${n.sweep?` · RWF ${F(after)} stays in this fund`:""}</div>`;
- q("heroUsed").textContent="RWF "+F(n.used);const hw=wallet("RWF");q("heroAvailable").textContent="RWF "+F(hw?hw.amount:n.available);q("heroEv").textContent="RWF "+F(evBalance);
+ q("heroUsed").textContent="RWF "+F(n.used);q("heroEv").textContent="RWF "+F(evBalance);
 }
 function parentKpi(label){return (S&&S.dash&&S.dash.parent_plan&&S.dash.parent_plan.kpis||[]).find(x=>(x.label||"").toLowerCase().includes(label))}
 function salaryFallback(){
@@ -683,7 +717,7 @@ function budgetOptions(sec,label){let h='<option value="">No budget item</option
 const QUICK=[["Food","Food & drinks","spend"],["Fuel or transport","Fuel & transport","spend"],["House","House","spend"],["Family","Family support","spend"],["Pocket","Pocket money","spend"],["Loan","Loan repayment","spend"],["Between my accounts","Own-account movement","internal"],["Refund expected","Reimbursable","reimbursable"]];
 function renderSpending(){
  const rows=(S&&S.dash&&S.dash.recent||[]).filter(x=>x.dir==="out"),unclear=unclearRows();
- q("smsSummary").textContent=unclear.length?`${unclear.length} item${unclear.length===1?"":"s"} need an answer`:"Everything recent is clear";
+ q("smsSummary").textContent=unclear.length?`${unclear.length} item${unclear.length===1?" needs":"s need"} an answer`:"Everything recent is clear";
  q("analyst").innerHTML=`<div class="analyst-icon">🔎</div><div><b>${unclear.length?`${unclear.length} payment${unclear.length===1?"":"s"} need a name`:"Everything recent has a name"}</b><div class="meta">${unclear.length?"Tap the word that fits. Use More if you want to pick a budget item or add a new one.":"The analyst checks every hour and this list fills itself."}</div></div>`;
  const ordered=unclear.concat(rows.filter(r=>!unclear.includes(r)));
  q("spending").innerHTML=ordered.slice(0,30).map(r=>{const c=correctionFor(r),tok=encodeURIComponent(r.tx_key),open=txOpen===tok,t=c&&c.treatment||r.treatment||"spend",needs=unclear.includes(r);
@@ -748,39 +782,122 @@ function renderHomeSentences(){
   const u=unclearRows().length;
   if(u)out.push(alertPill("warn",`${u} payment${u===1?"":"s"} need${u===1?"s":""} a name`,"Tap the word that fits","Name","messages"));
   const home=(B.home||[]),open=home.filter(it=>!it.available&&!it.unplanned&&!usedInfo("home",it).paid);
-  out.push(open.length?alertPill("warn",`${open.length} house payment${open.length===1?"":"s"} still open`,H(open.map(i=>displayLabel(i.label)).join(", ")),"See","plan")
-   :alertPill("ok",`All ${home.filter(i=>!i.unplanned).length} house payments done`,"","",""));
+  if(!open.length)out.push(alertPill("ok",`All ${home.filter(i=>!i.unplanned).length} house payments done`,"","",""));
   const hz=(S&&S.dash&&S.dash.recent||[]).filter(x=>x.dir==="out"&&isHozaRow(x));let own=0,house=0,toName=0;
   hz.forEach(x=>{const c=correctionFor(x),a=Number(x.amount)||0;if(!c||!c.budget_label)toName+=a;else if(c.budget_section==="family")own+=a;else house+=a});
   if(hz.length)out.push(alertPill("",`RWF ${F(S.dash.hoza_total_rwf||hz.reduce((n,x)=>n+(Number(x.amount)||0),0))} sent to Hoza`,
    [own?`Her own and the children's RWF ${F(own)}`:"",house?`House items RWF ${F(house)}`:"",toName?`RWF ${F(toName)} still to name`:""].filter(Boolean).join(" · "),"",""));
-  const w=wallet("RWF"),k=wallet("KES");
-  if(k)out.push(alertPill("",`KES ${F(k.amount)} on M-PESA`,w?`M-Money RWF ${F(w.amount)} · SMS of ${H(whenText(w.as_of))}`:"","Pocket","pocket"));
   q("homeAlerts").innerHTML=out.join("");
  }catch(e){}
+}
+/* First screen (18 Dec 2026): money you have, then what is still to pay, then
+   how far through the pay cycle we are. Money figures are the same ones the
+   app already worked out; only the day count is new. */
+const BILLS_SHOWN=3;
+let allBills=false;
+function toggleBills(){allBills=!allBills;renderGlance()}
+/* Days gone in the running cycle. "of" is the number of days from the salary
+   date to the day the next one is expected. */
+function cycleDays(start,end,now){
+ const a=dparts(start),b=dparts(end);if(!a||!b)return null;
+ const s=Date.UTC(a.y,a.m-1,a.d),t=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ const of=Math.round((Date.UTC(b.y,b.m-1,b.d)-s)/864e5);if(of<=0)return null;
+ const day=Math.max(1,Math.round((t-s)/864e5)+1),left=Math.max(0,of-day+1);
+ return {day,of,left,late:day>of+1,pct:Math.min(100,day/of*100)};
+}
+function moneyCard(){
+ const acct=(name,b,cur,tint)=>`<div class="acct" style="--tint:${tint}"><div><small>${name}</small><div class="meta">${b?"SMS of "+H(whenText(b.as_of)):""}</div></div><b>${b?money(b.amount,cur):cur+": no SMS yet"}</b></div>`;
+ return `<div class="lead" id="leadMoney"><h2>Money you have now</h2>
+  <div class="accts">${acct("M-PESA",wallet("KES"),"KES","var(--green)")}${acct("MoMo",wallet("RWF"),"RWF","var(--gold)")}</div>
+  <div class="acct-note">Bank money is not shown here. Check the Absa and I&amp;M apps.</div></div>`;
+}
+/* Loan and card payments live in the plan's money steps, not in its budget
+   lines. A step counts if it pays out shillings to a loan or a card; the paid
+   mark is the one the Mac already sets on the step. A saved plan from an
+   earlier cycle shows none: those payments are not this cycle's. */
+function loanSteps(){
+ const cycle=String(S&&S.dash&&S.dash.cycle||""),saved=String(B.cycle||"");
+ if(!cycle||!saved||saved<cycle)return [];
+ return (B.flow||[]).map((s,i)=>({s,i})).filter(({s,i})=>{
+  const label=String(s.label||"");
+  return Number(s.kes)&&!s.usd_in&&!s.usd_hold&&!s.usd_convert&&!s.kes_in&&
+   /loan|absa|visa|credit card|card payment|p&r payment/i.test(label)&&!/borrow/i.test(label)&&!flowDone(s,i);
+ }).map(x=>x.s);
+}
+function loanLabel(label){
+ if(/m-pesa loans|^p&r payments/i.test(label))return "M-PESA loan payments";
+ if(/^loan contracts/i.test(label))return "Bank loan payments";
+ return label;
+}
+/* Due dates are typed as words ("25 Dec", "5th", "month end"). This reads the
+   ones it can, counting from the day the cycle started. null means no date. */
+function dueTime(text,from){
+ const s=String(text||"").toLowerCase(),a=dparts(from);if(!a)return null;
+ const start=Date.UTC(a.y,a.m-1,a.d),near=start+15*864e5;
+ const iso=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(iso)return Date.UTC(+iso[1],iso[2]-1,+iso[3]);
+ const mon="(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b";
+ const dm=s.match(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?"+mon)),md=s.match(new RegExp("\\b"+mon+"\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b"));
+ if(dm||md){
+  const day=+(dm?dm[1]:md[2]),m=MONS.findIndex(x=>x.toLowerCase()===(dm?dm[2]:md[1]).slice(0,3));
+  return [a.y-1,a.y,a.y+1].map(y=>Date.UTC(y,m,day)).sort((x,y)=>Math.abs(x-near)-Math.abs(y-near))[0];
+ }
+ const only=s.match(/\b(\d{1,2})(?:st|nd|rd|th)\b/);
+ if(only){const t=Date.UTC(a.y,a.m-1,+only[1]);return t>=start?t:Date.UTC(a.y,a.m,+only[1])}
+ if(/month[ -]?end|end of (the )?month/.test(s))return Date.UTC(a.y,a.m,0);
+ return null;
+}
+/* Everything not yet paid, soonest first. Payments with no readable date come
+   after the dated ones: loans first, then the rest in the plan's order. */
+function openBills(lines){
+ const loans=loanSteps().map(s=>({loan:true,label:loanLabel(s.label),amount:"KES "+F(Math.abs(s.kes)),due:s.due,
+   meta:"Loan payment · "+(s.due?H(s.due):"No due date"),tab:"loans"}));
+ const items=loans.concat(lines.filter(l=>!l.x.paid).map(l=>({loan:false,label:displayLabel(l.it.label),amount:"RWF "+F(l.x.balance||l.it.rwf),due:l.it.due,
+   meta:(l.it.via?"Managed by Hoza · ":"")+(l.it.due?H(l.it.due):"No due date"),tab:"plan"})));
+ const now=new Date(),r=currentRange(),from=r?r.start:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+ const when=x=>{const t=dueTime(x.due,from);return t==null?Infinity:t};
+ return items.sort((x,y)=>{const a=when(x),b=when(y);return a===b?0:a-b});
+}
+function billsCard(lines){
+ const open=openBills(lines),shown=allBills?open:open.slice(0,BILLS_SHOWN);
+ const rows=shown.map(x=>`<div class="row" onclick="setTab('${x.tab}')"><div class="row-main"><div class="row-title">${H(x.label)}</div><div class="meta">${x.meta}</div></div><div class="money">${x.amount}</div></div>`).join("");
+ const hidden=open.slice(BILLS_SHOWN).filter(x=>x.loan).length;
+ const all="Show all "+open.length+(hidden?`, with ${hidden} loan payment${hidden===1?"":"s"}`:"");
+ const more=open.length>BILLS_SHOWN?`<button class="more-btn" onclick="toggleBills()">${allBills?"Show fewer":all}</button>`:"";
+ const none=lines.length||(B.flow||[]).length?"Nothing left to pay this time.":"No payments in the plan yet.";
+ return `<div class="lead" id="leadBills"><h2>Still to pay${open.length?`<small>${open.length} left</small>`:""}</h2>
+  ${open.length?`<div class="todo">${rows}</div>${more}`:`<div class="meta">${none}</div>`}</div>`;
+}
+/* How far spending has gone past the plan. Shown only, never saved. */
+function overPlan(n){return Math.max(0,n.used+n.sweep-n.planned)}
+function cycleCard(lines){
+ const n=budgetNumbers(),pct=n.planned?(n.used+n.sweep)/n.planned*100:0,over=overPlan(n);
+ const done=lines.filter(l=>l.x.paid).length;
+ const R=34,C=2*Math.PI*R,off=C*(1-Math.min(100,pct)/100);
+ const ring=`<svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b3df5"/></linearGradient></defs><circle cx="42" cy="42" r="${R}" class="ring-bg"/><circle cx="42" cy="42" r="${R}" class="ring-fg${over?" over":""}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;
+ const r=currentRange(),d=r&&cycleDays(r.start,r.end,new Date());
+ let time="";
+ if(d){
+  const when=d.late?"Salary was expected "+dshort(r.end):(d.left?`${d.left} day${d.left===1?"":"s"} to go`:"Salary expected today");
+  time=`<div class="daycount">${d.late?"Day "+d.day:`Day ${Math.min(d.day,d.of)} of ${d.of}`}</div><div class="meta">${when}</div>
+   <div class="bar" role="progressbar" aria-label="Days gone in this pay cycle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${d.pct.toFixed(0)}"><i class="bar-accent" style="width:${d.pct}%"></i></div>
+   <div class="bar-label"><span>Started ${H(dshort(r.start))}</span><span>Next salary about ${H(dshort(r.end))}</span></div>`;
+ }
+ return `<div class="lead" id="leadCycle"><h2>This pay cycle</h2>${time}
+  <div class="glance-ring" role="button" onclick="setTab('plan')"><div class="ring-wrap">${ring}</div>
+  <div class="ring-txt"><b>${pct.toFixed(0)}% of budget used or set aside</b>
+  <div class="meta">RWF ${F(n.used+n.sweep)} of RWF ${F(n.planned)}</div>${over?`<div class="meta bad">RWF ${F(over)} over the plan</div>`:`<div class="meta">RWF ${F(n.available)} left in the plan</div>`}</div></div>
+  <div class="paycount">${done} of ${lines.length} home and family payments done</div></div>`;
 }
 function renderGlance(){
  const g=q("glance");if(!g||!B)return;
  try{
-  const n=budgetNumbers(),pct=n.planned?Math.min(100,(n.used+n.sweep)/n.planned*100):0;
   const lines=[];
   ["home","family"].forEach(sec=>(B[sec]||[]).forEach(it=>{if(it.unplanned||it.available||!(Number(it.rwf)>0))return;lines.push({it:it,x:usedInfo(sec,it)})}));
-  const done=lines.filter(l=>l.x.paid).length,open=lines.filter(l=>!l.x.paid);
-  const R=34,C=2*Math.PI*R,off=C*(1-pct/100);
-  const ring=`<svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b3df5"/></linearGradient></defs><circle cx="42" cy="42" r="${R}" class="ring-bg"/><circle cx="42" cy="42" r="${R}" class="ring-fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div class="ring-pct">${pct.toFixed(0)}%</div>`;
-  const k=wallet("KES"),w=wallet("RWF");
-  const acct=(name,b,cur,tint)=>`<div class="acct" style="--tint:${tint}"><small>${name}</small><b>${b?money(b.amount,cur):"No SMS yet"}</b><div class="meta">${b?"SMS of "+H(whenText(b.as_of)):""}</div></div>`;
-  g.innerHTML=`<div class="glance-ring" role="button" onclick="setTab('plan')"><div class="ring-wrap">${ring}</div>
-   <div class="ring-txt"><div class="eyebrow">This month's plan</div><b>${done} of ${lines.length} payments done</b>
-   <div class="meta">RWF ${F(n.used+n.sweep)} of RWF ${F(n.planned)} used or reserved</div><div class="meta good">RWF ${F(n.available)} still available</div></div></div>
-   <div class="section-label">Accounts</div>
-   <div class="accts">${acct("M-PESA",k,"KES","var(--green)")}${acct("MoMo",w,"RWF","var(--gold)")}</div>
-   <div class="acct-note">Absa and I&amp;M texts do not show a balance. Check the bank app for those.</div>
-   ${open.length?`<div class="section-label">Still to pay</div><div class="todo">${open.map(l=>`<div class="row" onclick="setTab('plan')"><div class="row-main"><div class="row-title">${H(displayLabel(l.it.label))}</div><div class="meta">${l.it.due?H(l.it.due):(l.it.via?"Managed by Hoza":"")}</div></div><div class="money">RWF ${F(l.x.balance||l.it.rwf)}</div></div>`).join("")}</div>`:""}`;
+  g.innerHTML=moneyCard()+billsCard(lines)+cycleCard(lines);
  }catch(e){g.innerHTML=""}
 }
 function renderHomeSummaries(){ renderHomeSentences();renderGlance();
- try{const n=budgetNumbers();q("sumPlan").textContent=`RWF ${F(n.used)} used of RWF ${F(n.planned)} · RWF ${F(n.available)} still available`;}catch(e){}
+ try{const n=budgetNumbers();q("sumPlan").textContent=`RWF ${F(n.used)} used of RWF ${F(n.planned)} · ${overPlan(n)?`RWF ${F(overPlan(n))} over the plan`:`RWF ${F(n.available)} left in the plan`}`;}catch(e){}
  try{const idx=(B.family||[]).findIndex(x=>/collo pocket/i.test(x.label));if(idx>=0){const x=usedInfo("family",B.family[idx]);q("sumPocket").textContent=`RWF ${F(x.balance)} still in the pocket · RWF ${F(x.spent)} spent`;}}catch(e){}
  try{const L=B.loans||{},d=S&&S.dash&&S.dash.debt||{};q("sumLoans").textContent=`${L.total_line||"Loading"} · paid KES ${F(d.paid_kes)} this cycle`;}catch(e){}
  try{q("sumSms").textContent=q("smsSummary").textContent;}catch(e){}
